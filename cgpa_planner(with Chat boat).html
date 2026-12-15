@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Performance and CGPA Planner</title>
+<style>
+:root{--bg:#081a3b;--card:#0f2859;--bd:#2c4c8f;--fg:#fff;--mut:#b9cbee;--ac2:#8ec5ff;--hl:#18397a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 26px/1.2 Georgia,serif;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:8px;padding:7px 12px;cursor:pointer}
+.tabs button.on,.go{background:#fff;border-color:#fff;color:#081a3b;font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+input,select,textarea{font:inherit;padding:6px 9px;border:1px solid var(--bd);border-radius:8px;background:#06142e;color:var(--fg);min-width:0}
+input[type=number]{width:84px}
+input[type=range]{width:200px;padding:0}
+h2{margin:6px 0 10px;font-size:18px}
+.stat{display:inline-block;margin:2px 6px 2px 0;padding:3px 12px;border-radius:99px;background:var(--hl);border:1px solid var(--bd)}
+.good{border-color:#7ee0a6;color:#c9f7da}.bad{border-color:#ff9a9a;color:#ffd3d3}
+.scroll{overflow:auto;max-height:340px}
+table{border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--bd);padding:3px 8px;text-align:center;white-space:nowrap}
+th{background:var(--hl)}
+td input{width:70px}td input.nm{width:130px}
+.mut{color:var(--mut);font-size:13px}
+.hide{display:none}
+canvas{width:100%;max-width:620px;height:auto;background:#06142e;border:1px solid var(--bd);border-radius:8px}
+details{border:1px dashed var(--bd);border-radius:10px;padding:8px 12px;margin:0 0 14px;background:#0a2150}
+summary{cursor:pointer;color:var(--ac2);font-weight:600}
+textarea{width:160px;height:150px}
+.eq{font-family:Georgia,serif;background:var(--hl);padding:4px 10px;border-radius:8px;display:inline-block;margin:4px 0}
+#chatlog{height:320px;overflow:auto;background:#06142e;border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
+.msg{max-width:88%;padding:8px 12px;border-radius:12px;margin:0 0 8px;white-space:pre-wrap;word-wrap:break-word}
+.msg.u{background:#fff;color:#081a3b;margin-left:auto}.msg.b{background:var(--hl);border:1px solid var(--bd)}
+#chatin{flex:1;min-width:180px}
+#chatlog{height:230px;margin-bottom:8px}
+#fab{position:fixed;right:16px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;background:#fff;color:#081a3b;font-weight:600;border:none;border-radius:99px;padding:10px 18px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#fab i{width:18px;height:18px;border-radius:50%;background:conic-gradient(#7c4dff,#2979ff,#00e5ff,#ff4081,#7c4dff)}
+#gpanel{position:fixed;right:16px;bottom:74px;z-index:60;width:min(390px,calc(100vw - 32px));max-height:min(82vh,640px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.55);overflow:hidden}
+#gpanel.hide{display:none}
+#gpanel .gh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--hl);border-bottom:1px solid var(--bd);font-weight:600}
+#gpanel .gh button{padding:2px 10px}
+#gpanel .gb{overflow:auto;padding:12px 14px;flex:1}
+#gpanel .gf{padding:8px 14px 12px;border-top:1px solid var(--bd)}
+#gpanel .gf .row{margin-bottom:6px}#gpanel .gf button{font-size:12px;padding:4px 9px}
+@media print{#fab,#gpanel{display:none!important}}
+@media print{body{background:#fff;color:#000}.card,details,table,th,td,input,select,textarea{background:#fff!important;color:#000!important;border-color:#999!important}.tabs,button,#warn{display:none}}
+</style></head><body><main>
+<h1>Student Performance and CGPA Planner</h1>
+<p class="sub">MATH 303 Real Analysis project. An educational decision-support tool, not an official university calculation. The grading table and weights are assumptions you can change below.</p>
+
+<details open><summary>Assumptions (change anything here)</summary>
+<div class="row" style="margin-top:10px">
+<label>Weights % &nbsp;Quiz <input id="wq" type="number" value="10"></label>
+<label>Assignment <input id="wa" type="number" value="10"></label>
+<label>Midterm <input id="wm" type="number" value="30"></label>
+<label>Final <input id="wf" type="number" value="50"></label>
+<span id="wsum" class="mut"></span></div>
+<div class="row">
+<label>Attendance bonus at or above <input id="thr" type="number" value="85">%</label>
+<label>bonus marks <input id="bon" type="number" value="2"></label>
+<label><input id="sm" type="checkbox"> Use continuous version (no fail jump at 50)</label></div>
+<div class="row" style="align-items:flex-start"><div><div class="mut">Grading table: marks, CGPA (one pair per line). Copied from the university chart "Percentage According to CGPA": 2.00 = 50 marks, 4.00 = 80 marks, and 80 or more = 4.00 (grade A; 3.00 to 3.99 is B; 2.00 to 2.99 is C). Between lines the table is a straight line. Below the first line = fail (0.00).</div></div>
+<textarea id="sc"></textarea></div>
+<div class="row"><label>Grade mode <select id="gm"><option value="table">Interpolated table (above)</option><option value="step">Letter-grade steps (below)</option></select></label>
+<label>Max grade point <input id="gmax" type="number" step="0.01" value="4"></label></div>
+<div class="row" style="align-items:flex-start"><div class="mut">Letter-grade bands (step version of the same university chart, one step per 0.10 CGPA): minimum marks, grade points (one pair per line). A student gets the grade point of the highest band whose minimum marks they reach. Below the last band = 0.00.</div><textarea id="lt"></textarea></div>
+</details>
+<div id="warn"></div>
+
+<div class="tabs" id="nav">
+<button class="on" data-t="p1">1. Grade function</button>
+<button data-t="p2">2. CGPA sequence</button>
+<button data-t="p3">3. Target solver</button>
+<button data-t="p4">4. Sensitivity</button>
+<button data-t="p5">5. Study-time split</button>
+<button data-t="p6">6. Quick start</button>
+<button data-t="p7">7. Semester targets</button>
+<button data-t="p8">8. Retakes</button>
+<button data-t="p9">9. Scenarios</button>
+<button data-t="p10">10. Save &amp; export</button></div>
+
+<section id="p1"><div class="card">
+<h2>Marks to CGPA (piecewise-linear function)</h2>
+<div class="row">
+<label>Quiz % <input id="q" type="number" value="80"></label>
+<label>Assignment % <input id="a" type="number" value="70"></label>
+<label>Midterm % <input id="m" type="number" value="65"></label>
+<label>Final % <input id="f" type="number" value="75"></label>
+<label>Attendance % <input id="at" type="number" value="92"></label></div>
+<div id="o1"></div><canvas id="c1" width="600" height="300"></canvas></div>
+<div class="card"><h2>Where the function is not smooth</h2>
+<div class="scroll"><table id="ft"></table></div>
+<p class="mut">At 50 marks the function jumps from 0.00 (fail) to 2.00. At the other table points the left and right limits agree, so it is continuous, but the slopes differ, so the derivative does not exist there.</p></div></section>
+
+<section id="p2" class="hide"><div class="card">
+<h2>CGPA as a sequence</h2>
+<p class="mut">CGPA<sub>n</sub> = Σ g<sub>i</sub>c<sub>i</sub> / Σ c<sub>i</sub>. Each semester changes it by c<sub>n</sub>·|g<sub>n</sub> − CGPA<sub>n−1</sub>| / C<sub>n</sub> ≤ (max grade point)·c<sub>n</sub> / C<sub>n</sub>, so as total credits C<sub>n</sub> grow, one semester can move it less and less (but not always steadily: a heavy semester or a big GPA gap moves it more).</p>
+<table id="ht"></table>
+<div class="row" style="margin-top:8px"><button onclick="addSem()">Add semester</button><button onclick="hist.pop();rh();calc()">Remove last</button></div>
+<div id="o2"></div>
+<canvas id="c2" width="600" height="300"></canvas> <canvas id="c2b" width="600" height="300"></canvas></div></section>
+
+<section id="p3" class="hide"><div class="card">
+<h2>What final-exam mark do I need? (IVT and bisection)</h2>
+<div class="scroll"><table id="ct"></table></div>
+<div class="row" style="margin-top:8px"><button onclick="addCourse()">Add course</button><button onclick="courses.pop();rc();calc()">Remove last</button>
+<label>Unknown final in <select id="fs" onchange="calc()"></select></label>
+<label>Target CGPA <input id="tg" type="number" step="0.01" value="3.3"></label></div>
+<div id="o3"></div><canvas id="c3" width="600" height="300"></canvas>
+<p class="mut">Where CGPA(x) is continuous, the Intermediate Value Theorem guarantees a mark x with CGPA(x) = target between f(0) and f(100). With the real table there is a jump at the fail line, so bisection finds the smallest x with f(x) ≥ target.</p></div></section>
+
+<section id="p4" class="hide"><div class="card">
+<h2>How much does 1 extra mark matter? (derivative as a limit)</h2>
+<div class="row"><label>Course <select id="ss" onchange="calc()"></select></label>
+<label>Final mark <input id="x0" type="range" min="1" max="99" value="70"> <b id="x0v"></b>%</label></div>
+<div id="o4"></div><table id="dq"></table>
+<p class="mut">Inside a straight piece of the table the slope is constant. At a corner the left and right slopes differ, so the central difference only gives their average. Course marks come from page 3.</p></div></section>
+
+<section id="p5" class="hide"><div class="card">
+<h2>Best split of study hours (Extreme Value Theorem)</h2>
+<div class="row"><label>Total hours <input id="H" type="number" value="20"></label><label>Grade function <select id="s5"><option value="real">Real table</option><option value="step">Letter steps</option><option value="smooth">Continuous version</option></select></label></div>
+<div class="row"><b>Course A</b><label>credits <input id="c1c" type="number" value="3"></label><label>current % <input id="cu1" type="number" value="60"></label><label>potential % <input id="po1" type="number" value="90"></label><label>learning rate <input id="k1" type="number" step="0.01" value="0.10"></label></div>
+<div class="row"><b>Course B</b><label>credits <input id="c2c" type="number" value="3"></label><label>current % <input id="cu2" type="number" value="50"></label><label>potential % <input id="po2" type="number" value="85"></label><label>learning rate <input id="k2" type="number" step="0.01" value="0.15"></label></div>
+<div id="o5"></div><canvas id="c5" width="600" height="300"></canvas>
+<p class="mut">The continuous version is guaranteed a maximum by the Extreme Value Theorem but ignores the fail jump at the first table line, which can give bad advice for a course near failing. The real table and letter steps are more realistic, and the best split is still found on a fine grid. Assumed model: mark = potential − (potential − current)·e<sup>−k·hours</sup>.</p></div></section>
+
+<section id="p6" class="hide"><div class="card">
+<h2>Quick start: enter your current CGPA directly</h2>
+<p class="mut">No semester history needed. This replaces the semester table with one row, so every other tab can use it.</p>
+<div class="row"><label>Current CGPA <input id="qc" type="number" step="0.01" value="3.2"></label><label>Credits completed <input id="qr" type="number" value="60"></label><button class="go" onclick="quick()">Use as my starting point</button></div>
+<div id="o6"></div></div></section>
+
+<section id="p7" class="hide"><div class="card">
+<h2>What semester GPA do I need to reach my target CGPA?</h2>
+<p class="mut">Needed GPA = (Target · (C + k·c) − Q) / (k·c), where C and Q are your credits and quality points so far, and k more semesters of c credits each are still to come.</p>
+<div class="row"><label>Target CGPA <input id="t7" type="number" step="0.01" value="3.5"></label><label>Credits per semester <input id="c7" type="number" value="18"></label><label>Expected semester GPA <input id="e7" type="number" step="0.01" value="3.7"></label></div>
+<div id="o7"></div></div></section>
+
+<section id="p8" class="hide"><div class="card">
+<h2>Retake simulator</h2>
+<div class="row"><label>Policy <select id="rp"><option value="rep">New grade replaces the old one</option><option value="avg">Both attempts count</option></select></label></div>
+<div class="scroll"><table id="rt"></table></div>
+<div class="row" style="margin-top:8px"><button onclick="retakes.push(['Course',3,1.0,3.0]);rr();calc()">Add retake</button><button onclick="retakes.pop();rr();calc()">Remove last</button></div>
+<div id="o8"></div>
+<p class="mut">The retaken credits should already be part of your semester history. Under "replace", the credit total stays the same and only the quality points change.</p></div></section>
+
+<section id="p9" class="hide"><div class="card">
+<h2>Scenario compare: worst, expected and best finals</h2>
+<p class="mut">Enter a final-exam mark for each course in three scenarios. Quiz, assignment, midterm and attendance come from page 3.</p>
+<div class="scroll"><table id="st"></table></div>
+<div id="o9"></div>
+<h2>One final mark in every course</h2>
+<div class="row"><label>Target CGPA <input id="t9" type="number" step="0.01" value="3.3"></label></div>
+<div id="o9b"></div></div></section>
+
+<section id="p10" class="hide"><div class="card">
+<h2>Save, export and print</h2>
+<p class="mut">Your data is saved in this browser automatically and restored the next time you open the file. Nothing is uploaded anywhere.</p>
+<div class="row"><button onclick="exportCSV()">Download CSV</button><button onclick="window.print()">Print or save as PDF</button><button onclick="clearSaved()">Clear saved data</button></div>
+<div id="o10"></div></div></section>
+
+<button id="fab" onclick="gToggle()"><i></i>Ask CGPA AI</button>
+<div id="gpanel" class="hide">
+<div class="gh"><span>CGPA assistant</span><button onclick="gToggle()" aria-label="Close">&#10005;</button></div>
+<div class="gb">
+<details><summary>Tool guide (what each tab does)</summary><ul class="mut" id="gtext" style="margin:8px 0 0;padding-left:20px"></ul></details>
+<p class="mut">Answers from the numbers in this planner. Works offline, no API key.</p>
+<div id="chatlog"></div>
+</div>
+<div class="gf">
+<div class="row"><input id="chatin" style="flex:1" placeholder="Ask about your CGPA..." onkeydown="if(event.key==='Enter')gSend()"><button class="go" onclick="gSend()">Send</button><button onclick="gClear()">Clear</button></div>
+<div class="row"><button onclick="gAsk('Explain my current CGPA')">Explain my CGPA</button><button onclick="gAsk('What do I need in the final to reach my target?')">Marks I need</button><button onclick="gAsk('Which course should I study first?')">What to prioritise</button><button onclick="gAsk('What if I get 3.8 next semester?')">What if 3.8?</button><button onclick="gAsk('What about my retake?')">Retake effect</button><button onclick="gAsk('Show me the tool guide')">Tool guide</button></div>
+<div class="mut">Estimates only. Confirm important decisions with your university.</div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id),N=v=>parseFloat(v)||0;
+$('sc').value="50,2.00\n51,2.10\n53,2.20\n55,2.30\n56,2.40\n57,2.50\n59,2.60\n60,2.70\n62,2.80\n63,2.90\n64,2.95\n64.4,2.99\n65,3.00\n66,3.10\n68,3.20\n69,3.30\n71,3.40\n72,3.50\n74,3.60\n75,3.70\n77,3.80\n78,3.90\n79,3.95\n79.4,3.99\n80,4.00";
+$('lt').value="80,4.00\n78,3.90\n77,3.80\n75,3.70\n74,3.60\n72,3.50\n71,3.40\n69,3.30\n68,3.20\n66,3.10\n65,3.00\n63,2.90\n62,2.80\n60,2.70\n59,2.60\n57,2.50\n56,2.40\n55,2.30\n53,2.20\n51,2.10\n50,2.00";
+let hist=[[18,3.2],[18,3.5],[17,3.0],[18,3.4]],retakes=[["Calculus",3,1.0,3.0]],scn=[],skey='';
+let courses=[["Real Analysis",3,80,70,65,75,92],["DBMS",3,75,80,70,70,95],["Statistics",3,70,65,60,65,80]];
+
+function anchors(){const s=$('sc').value.split("\n").map(l=>l.split(",").map(parseFloat)).filter(t=>t.length==2&&!t.some(isNaN)).sort((a,b)=>a[0]-b[0]);return[s.map(t=>t[0]),s.map(t=>t[1])]}
+function interp(x,y,p){if(p<=x[0])return y[0];for(let i=1;i<x.length;i++)if(p<=x[i])return y[i-1]+(y[i]-y[i-1])*(p-x[i-1])/(x[i]-x[i-1]);return y[y.length-1]}
+function real(p){const[x,y]=anchors();return p<x[0]?0:interp(x,y,p)}
+function smooth(p){let[x,y]=anchors();if(x[0]>0){x=[0,...x];y=[0,...y]}return interp(x,y,p)}
+const gl=g=>g>=4?'A':g>=3?'B':g>=2?'C':'F';
+const st=(t,c)=>'<span class="stat '+(c||'')+'">'+t+'</span>',GM=()=>N($('gmax').value)||4,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),P=v=>Math.min(100,Math.max(0,N(v)));
+const C0=()=>hist.reduce((a,t)=>a+Math.max(0,t[0]),0),Q0=()=>hist.reduce((a,t)=>a+Math.max(0,t[0])*Math.min(GM(),Math.max(0,t[1])),0);
+const bands=()=>$('lt').value.split("\n").map(l=>l.split(",").map(parseFloat)).filter(t=>t.length==2&&!t.some(isNaN)).sort((a,b)=>b[0]-a[0]);
+const stepGp=p=>{for(const[m,g]of bands())if(p>=m)return g;return 0};
+const gp=p=>$('gm').value=='step'?stepGp(p):($('sm').checked?smooth(p):real(p));
+const W=()=>[N($('wq').value),N($('wa').value),N($('wm').value),N($('wf').value)];
+function total(sc,att){const w=W(),s=w.reduce((a,b)=>a+b,0)||1,th=$('thr').value.trim();let t=sc.reduce((a,v,i)=>a+P(v)*w[i],0)/s;if(th!==''&&P(att)>=N(th))t+=N($('bon').value);return Math.min(100,t)}
+function features(){const[x,y]=anchors(),e=1e-9,r=[];x.forEach((p,i)=>{const L=real(p-e),R=real(p),j=R-L,ls=i?(y[i]-y[i-1])/(p-x[i-1]):0,rs=i<x.length-1?(y[i+1]-y[i])/(x[i+1]-p):0;
+r.push([p,L,R,Math.abs(j)>1e-6?j:0,ls,rs,Math.abs(j)>1e-6?"jump discontinuity":Math.abs(ls-rs)>1e-9?"continuous, corner":"smooth"])});return r}
+
+function chart(id,S,o={}){const c=$(id),g=c.getContext('2d'),w=600,h=300,L=50,B=36,T=14,Rr=14;g.clearRect(0,0,w,h);
+let xs=S.flatMap(s=>s.x),ys=S.flatMap(s=>s.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=o.y0??Math.min(...ys),y1=o.y1??Math.max(...ys);if(y1==y0)y1=y0+1;
+const X=v=>L+(v-x0)/(x1-x0||1)*(w-L-Rr),Y=v=>h-B-(v-y0)/(y1-y0)*(h-B-T);
+g.strokeStyle="#2c4c8f";g.fillStyle="#b9cbee";g.font="11px system-ui";g.lineWidth=1;
+for(let i=0;i<=4;i++){const xv=x0+(x1-x0)*i/4,yv=y0+(y1-y0)*i/4;g.beginPath();g.moveTo(X(xv),T);g.lineTo(X(xv),h-B);g.moveTo(L,Y(yv));g.lineTo(w-Rr,Y(yv));g.stroke();g.fillText(+xv.toFixed(2),X(xv)-8,h-B+14);g.fillText(+yv.toFixed(2),4,Y(yv)+4)}
+g.fillStyle="#fff";g.fillText(o.xl||"",w/2-40,h-6);g.fillText(o.yl||"",4,10);
+if(o.vx!=null){g.strokeStyle="#9aa";g.beginPath();g.moveTo(X(o.vx),T);g.lineTo(X(o.vx),h-B);g.stroke()}
+if(o.hy!=null){g.strokeStyle="#ff9a9a";g.setLineDash([5,4]);g.beginPath();g.moveTo(L,Y(o.hy));g.lineTo(w-Rr,Y(o.hy));g.stroke();g.setLineDash([])}
+S.forEach(s=>{g.strokeStyle=s.c;g.lineWidth=2;g.setLineDash(s.d?[6,4]:[]);g.beginPath();s.x.forEach((v,i)=>i?g.lineTo(X(v),Y(s.y[i])):g.moveTo(X(v),Y(s.y[i])));g.stroke();g.setLineDash([]);if(s.p)s.x.forEach((v,i)=>{g.fillStyle=s.c;g.beginPath();g.arc(X(v),Y(s.y[i]),3.5,0,7);g.fill()})})}
+
+function seqs(){let C=0,Q=0;const s=[];hist.forEach(([c,g])=>{c=Math.max(0,c);g=Math.min(GM(),Math.max(0,g));C+=c;Q+=c*g;s.push(C?Q/C:0)});return s}
+function cfn(focus){const hs=C0(),sq=seqs(),pc=sq[sq.length-1];
+return x=>{let q=0,c=0;courses.forEach((r,i)=>{const cr=Math.max(0,r[1]),fm=i==+focus?x:r[5];q+=gp(total([r[2],r[3],r[4],fm],r[6]))*cr;c+=cr});return(hs+c)?(pc*hs+q)/(hs+c):0}}
+function bisect(f,t){if(f(100)<t-1e-12)return[null,"Not achievable: even 100 marks is not enough."];if(f(0)>=t)return[0,"Already achieved."];let lo=0,hi=100,i=0;while(hi-lo>1e-6&&i<200){const m=(lo+hi)/2;f(m)>=t?hi=m:lo=m;i++}return[hi,"Solved in "+i+" bisection steps."]}
+
+function calc(){
+const ws=W().reduce((a,b)=>a+b,0);$('wsum').innerHTML=ws==100?"":'<span class="stat bad">Weights add up to '+ws+', not 100</span>';
+// page 1
+const t=total([N($('q').value),N($('a').value),N($('m').value),N($('f').value)],N($('at').value));
+$('o1').innerHTML='<span class="stat">Total marks '+t.toFixed(2)+'%</span><span class="stat good">CGPA for this course '+gp(t).toFixed(2)+'</span><span class="stat">Grade '+gl(gp(t))+'</span>';
+const xs=Array.from({length:1001},(_,i)=>i/10);
+chart('c1',[{x:xs,y:xs.map(real),c:"#8ec5ff"},{x:xs,y:xs.map(smooth),c:"#fff",d:1},{x:xs,y:xs.map(stepGp),c:"#7ee0a6",d:1}],{xl:"Total marks % (blue: table, white dashed: continuous, green dashed: letter steps)",yl:"CGPA",vx:t});
+$('ft').innerHTML='<tr><th>marks %</th><th>left limit</th><th>right limit</th><th>jump</th><th>left slope</th><th>right slope</th><th>type</th></tr>'+features().map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i==6?v:+(+v).toFixed(4))+'</td>').join('')+'</tr>').join('');
+// page 2
+const sq=seqs();
+$('o2').innerHTML='<span class="stat good">Current CGPA '+(sq.length?sq[sq.length-1].toFixed(3):"-")+'</span><span class="stat">'+hist.reduce((a,b)=>a+b[0],0)+' credits</span>';
+const n=sq.map((_,i)=>i+1);
+if(sq.length){chart('c2',[{x:n,y:sq,c:"#8ec5ff",p:1}],{xl:"Semester n (CGPA_n)",yl:"CGPA",y0:0,y1:GM()});
+const d=sq.slice(1).map((v,i)=>Math.abs(v-sq[i]));
+if(d.length)chart('c2b',[{x:n.slice(1),y:d,c:"#7ee0a6",p:1}],{xl:"Semester n (|CGPA_n − CGPA_n−1|)",yl:"Change",y0:0});else $('c2b').getContext('2d').clearRect(0,0,600,300)}
+// page 3
+const fs=$('fs'),names=courses.map(r=>r[0]);
+if(fs.options.length!=names.length||[...fs.options].some((o,i)=>o.text!=names[i])){const cur=fs.value,cs=$('ss').value;fs.innerHTML=names.map((n,i)=>'<option value="'+i+'">'+esc(n)+'</option>').join('');if(+cur<names.length)fs.value=cur;$('ss').innerHTML=fs.innerHTML;if(+cs<names.length)$('ss').value=cs}
+if(sq.length&&courses.length){const f=cfn(fs.value),tg=N($('tg').value),[x,msg]=bisect(f,tg);
+$('o3').innerHTML=(x==null?'<span class="stat bad">Target '+tg+' not achievable. Best possible CGPA '+f(100).toFixed(3)+'</span>':'<span class="stat good">You need about '+x.toFixed(2)+'% in the final of '+esc(names[+fs.value])+'</span><span class="stat">'+msg+'</span>')+'<span class="stat">CGPA so far '+sq[sq.length-1].toFixed(3)+'</span>';
+chart('c3',[{x:xs,y:xs.map(f),c:"#8ec5ff"}],{xl:"Final mark in "+names[+fs.value]+" (%)",yl:"Resulting CGPA",hy:tg});
+// page 4
+const f4=cfn($('ss').value||fs.value),x0=N($('x0').value);$('x0v').textContent=x0;
+const q=[10,1,.1,.01,.001].map(h=>[h,(f4(Math.min(100,x0+h))-f4(x0))/(Math.min(100,x0+h)-x0)]),cd=(f4(Math.min(100,x0+.001))-f4(Math.max(0,x0-.001)))/(Math.min(100,x0+.001)-Math.max(0,x0-.001));
+$('o4').innerHTML='<span class="stat good">dCGPA/dx at '+x0+' ≈ '+cd.toFixed(5)+' CGPA per mark</span>';
+$('dq').innerHTML='<tr><th>h</th><th>(f(x+h) − f(x)) / h</th></tr>'+q.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1].toFixed(5)+'</td></tr>').join('')}else{$('o3').innerHTML='<span class="stat bad">Add at least one semester and one course first.</span>';$('o4').innerHTML='';$('dq').innerHTML=''}
+// page 5
+const g5=({real,smooth,step:stepGp})[$('s5').value]||real,Hh=N($('H').value),a1=[N($('cu1').value),N($('po1').value),N($('k1').value),N($('c1c').value)],a2=[N($('cu2').value),N($('po2').value),N($('k2').value),N($('c2c').value)];
+const mk=(a,h)=>a[1]-(a[1]-a[0])*Math.exp(-a[2]*h),hs=Array.from({length:401},(_,i)=>Hh*i/400),vs=hs.map(h=>(a1[3]*g5(mk(a1,h))+a2[3]*g5(mk(a2,Hh-h)))/((a1[3]+a2[3])||1));
+let bi=0;vs.forEach((v,i)=>{if(v>vs[bi])bi=i});
+$('o5').innerHTML='<span class="stat good">Best split: '+hs[bi].toFixed(1)+' h on A and '+(Hh-hs[bi]).toFixed(1)+' h on B</span><span class="stat">Weighted CGPA '+vs[bi].toFixed(3)+'</span>';
+chart('c5',[{x:hs,y:vs,c:"#8ec5ff"}],{xl:"Hours on course A",yl:"Weighted CGPA",vx:hs[bi]});extra()}
+
+
+/* ---------- new tabs ---------- */
+function validate(){const b=[],G=GM();
+ [['q','Quiz %'],['a','Assignment %'],['m','Midterm %'],['f','Final %'],['at','Attendance %'],['cu1','Course A current %'],['po1','Course A potential %'],['cu2','Course B current %'],['po2','Course B potential %']].forEach(([i,n])=>{const v=N($(i).value);if(v<0||v>100)b.push(n+" must be between 0 and 100")});
+ hist.forEach((r,i)=>{if(r[0]<=0)b.push("Semester "+(i+1)+": credits must be above 0");if(r[1]<0||r[1]>G)b.push("Semester "+(i+1)+": GPA must be between 0 and "+G)});
+ courses.forEach(r=>{if(r[1]<=0)b.push(r[0]+": credits must be above 0");if([2,3,4,5,6].some(j=>r[j]<0||r[j]>100))b.push(r[0]+": marks must be between 0 and 100")});
+ if(!$('thr').value.trim())b.push("Attendance threshold is empty, so no one gets the bonus");
+ $('warn').innerHTML=b.slice(0,5).map(x=>'<span class="stat bad">'+esc(x)+'</span>').join('')}
+function quick(){const cr=Math.max(1,N($('qr').value)),cg=Math.min(GM(),Math.max(0,N($('qc').value)));hist=[[cr,cg]];rh();calc();$('o6').innerHTML='<span class="stat good">Done: your history is now '+cr+' credits at CGPA '+cg.toFixed(2)+'. Try pages 3, 7, 8 and 9.</span>'}
+function rr(){$('rt').innerHTML='<tr><th>Course</th><th>Credits</th><th>Old grade point</th><th>Expected new grade point</th></tr>'+retakes.map((r,i)=>'<tr>'+r.map((v,j)=>'<td><input '+(j?'type="number" step="0.01"':'class="nm"')+' value="'+esc(v)+'" oninput="retakes['+i+']['+j+']='+(j?'N(this.value)':'this.value')+';calc()"></td>').join('')+'</tr>').join('')}
+function rs(){skey=courses.map(r=>r[0]).join('|')+'#'+courses.length;
+ while(scn.length<courses.length){const r=courses[scn.length];scn.push([Math.max(0,r[5]-15),r[5],Math.min(100,r[5]+15)])}scn.length=courses.length;
+ $('st').innerHTML='<tr><th>Course</th><th>Worst final %</th><th>Expected final %</th><th>Best final %</th></tr>'+courses.map((r,i)=>'<tr><td>'+esc(r[0])+'</td>'+[0,1,2].map(j=>'<td><input type="number" value="'+scn[i][j]+'" oninput="scn['+i+']['+j+']=N(this.value);calc()"></td>').join('')+'</tr>').join('')}
+function extra(){
+ validate();if(skey!=courses.map(r=>r[0]).join('|')+'#'+courses.length)rs();
+ const G=GM(),C=C0(),Q=Q0(),T=N($('t7').value),c=Math.max(1,N($('c7').value)),e=N($('e7').value);
+ // page 7
+ let s='<p>'+st("Credits so far "+C)+st("Quality points "+Q.toFixed(1))+st("CGPA "+(C?(Q/C).toFixed(3):"-"))+'</p><div class="scroll"><table><tr><th>semesters left (k)</th><th>GPA needed each semester</th><th>best possible CGPA</th><th>verdict</th></tr>';
+ for(let k=1;k<=8;k++){const need=(T*(C+k*c)-Q)/(k*c),mx=(Q+G*k*c)/(C+k*c);s+='<tr><td>'+k+'</td><td>'+Math.max(0,need).toFixed(2)+'</td><td>'+mx.toFixed(3)+'</td><td>'+(need<=0?"already safe":need<=G?"possible":"impossible")+'</td></tr>'}
+ let kk=0;for(let k=1;k<=40;k++)if((Q+k*c*e)/(C+k*c)>=T-1e-9){kk=k;break}
+ s+='</table></div><p>'+(C&&Q/C>=T?st("You are already at or above the target","good"):kk?st("With "+e+" GPA every semester you need "+kk+" semester(s)","good"):st("With "+e+" GPA every semester the target is not reached in 40 semesters","bad"))+'</p>';
+ $('o7').innerHTML=s;
+ // page 8
+ const rp=$('rp').value;let dq=0,dc=0;const rows=retakes.map(r=>{const cr=Math.max(0,r[1]),o=Math.min(G,Math.max(0,r[2])),n=Math.min(G,Math.max(0,r[3])),gain=rp=='rep'?cr*(n-o):cr*n;dq+=gain;if(rp!='rep')dc+=cr;return'<tr><td>'+esc(r[0])+'</td><td>'+gain.toFixed(2)+'</td></tr>'});
+ const b4=C?Q/C:0,af=(C+dc)?(Q+dq)/(C+dc):0;
+ $('o8').innerHTML='<p>'+st("CGPA before "+b4.toFixed(3))+st("CGPA after "+af.toFixed(3),"good")+st("change "+(af-b4>=0?"+":"")+(af-b4).toFixed(3))+'</p><div class="scroll"><table><tr><th>course</th><th>quality points added</th></tr>'+rows.join('')+'</table></div>';
+ // page 9
+ const sem=j=>{let q=0,cr=0;courses.forEach((r,i)=>{const w=Math.max(0,r[1]);q+=gp(total([r[2],r[3],r[4],scn[i][j]],r[6]))*w;cr+=w});return[cr?q/cr:0,(C+cr)?(Q+q)/(C+cr):0]};
+ $('o9').innerHTML='<div class="scroll"><table><tr><th>scenario</th><th>semester GPA</th><th>new CGPA</th><th>change</th></tr>'+['Worst','Expected','Best'].map((nm,j)=>{const[g,n]=sem(j);return'<tr><td>'+nm+'</td><td>'+g.toFixed(3)+'</td><td>'+n.toFixed(3)+'</td><td>'+(n-b4>=0?"+":"")+(n-b4).toFixed(3)+'</td></tr>'}).join('')+'</table></div>';
+ const f9=x=>{let q=0,cr=0;courses.forEach(r=>{const w=Math.max(0,r[1]);q+=gp(total([r[2],r[3],r[4],x],r[6]))*w;cr+=w});return(C+cr)?(Q+q)/(C+cr):0},[x9,m9]=bisect(f9,N($('t9').value));
+ $('o9b').innerHTML=x9==null?'<span class="stat bad">Target not reachable. Best possible CGPA '+f9(100).toFixed(3)+'</span>':'<span class="stat good">You need about '+x9.toFixed(2)+'% in every final</span><span class="stat">'+m9+'</span>';
+ saveState()}
+/* ---------- Built-in guide and assistant (no API) ---------- */
+const TABS=[["1. Grade function","turns quiz, assignment, midterm, final and attendance into total marks and a course CGPA, and shows where the table jumps (at 50 marks)."],["2. CGPA sequence","enter each semester's credits and GPA to see your CGPA after every semester."],["3. Target solver","finds the final-exam mark you need to reach a target CGPA."],["4. Sensitivity","shows how much one extra mark changes your CGPA."],["5. Study-time split","finds the best way to split study hours between two courses."],["6. Quick start","type your current CGPA and credits instead of the full history."],["7. Semester targets","shows the GPA you need each semester to reach a target CGPA."],["8. Retakes","shows how retaking a course changes your CGPA."],["9. Scenarios","compares worst, expected and best final marks."],["10. Save &amp; export","download CSV, print, or clear saved data."]];
+function gToggle(){const p=$('gpanel');p.classList.toggle('hide');if(!p.classList.contains('hide'))setTimeout(()=>$('chatin').focus(),50)}
+function gGuide(){return "Tabs in this tool:\n"+TABS.map(t=>t[0]+": "+t[1]).join("\n")+"\nTip: change weights and the grading table in \"Assumptions\" at the top; every tab updates."}
+function gAdd(c,h){const d=document.createElement('div');d.className='msg '+c;d.innerHTML=h;$('chatlog').appendChild(d);$('chatlog').scrollTop=1e9}
+function gClear(){$('chatlog').innerHTML='';gAdd('b',"Hi! I can see your planner numbers. Ask what you need in your finals, how a retake or a next semester would change your CGPA, or which course to study first.")}
+function gAsk(t){$('chatin').value=t;gSend()}
+function gSend(){const t=$('chatin').value.trim();if(!t)return;$('chatin').value='';gAdd('u',esc(t));let a;try{a=gAns(t)}catch(e){a="Sorry, I could not work that out from the current numbers."}gAdd('b',a)}
+function gAns(raw){
+ const q=raw.toLowerCase(),C=C0(),Q=Q0(),G=GM(),cur=C?Q/C:0,T=N($('tg').value),T7=N($('t7').value),c7=Math.max(1,N($('c7').value)),f2=v=>v.toFixed(2);
+ if(/guide|how do i use|which tab|what can you|^help/.test(q))return gGuide();
+ if(!C||!courses.length)return "Add at least one semester (tab 2, or Quick start on tab 6) and one course (tab 3) first, then ask again.";
+ const nums=(q.match(/\d+(\.\d+)?/g)||[]).map(Number);
+ if(/next semester|if i (get|score|make)|what if/.test(q)&&nums.length){const g=Math.min(G,nums[0]),n=(Q+g*c7)/(C+c7);return "If you get a "+f2(g)+" GPA next semester ("+c7+" credits), your CGPA goes from "+cur.toFixed(3)+" to "+n.toFixed(3)+" ("+(n>=cur?"+":"")+(n-cur).toFixed(3)+")."}
+ if(/retake|repeat/.test(q)){if(!retakes.length)return "No retakes entered yet. Add one on tab 8.";const rp=$('rp').value;let dq=0,dc=0;retakes.forEach(r=>{const cr=Math.max(0,r[1]),o=Math.min(G,Math.max(0,r[2])),n=Math.min(G,Math.max(0,r[3]));dq+=rp=='rep'?cr*(n-o):cr*n;if(rp!='rep')dc+=cr});const af=(Q+dq)/(C+dc);return "With your retakes ("+(rp=='rep'?"new grade replaces old":"both attempts count")+"), CGPA goes from "+cur.toFixed(3)+" to "+af.toFixed(3)+" ("+(af>=cur?"+":"")+(af-cur).toFixed(3)+"). Edit them on tab 8."}
+ if(/priorit|focus|study|which course/.test(q)){const rows=courses.map((r,i)=>{const f=cfn(i),x=Math.min(100,Math.max(0,r[5]));return{n:r[0],g:f(Math.min(100,x+5))-f(x),t:total([r[2],r[3],r[4],r[5]],r[6])}}).sort((a,b)=>Math.abs(b.g-a.g)>1e-6?b.g-a.g:a.t-b.t);
+  return "CGPA gain from +5 marks in each final (other marks as entered):\n"+rows.map((r,i)=>(i+1)+". "+esc(r.n)+": +"+r.g.toFixed(4)+" CGPA (total marks now "+r.t.toFixed(1)+"%)").join("\n")+"\nStart with the top one (ties go to the course with the lower total marks). Gains are larger for higher-credit courses and when extra marks cross a grade-table line. A course near the 50-mark fail line deserves attention first."}
+ if(/plan|target|reach|goal|need|final|exam|mark/.test(q)){
+  const A=courses.map((r,i)=>{const[x]=bisect(cfn(i),T);return"- "+esc(r[0])+": "+(x==null?"not reachable even with 100%":x<=0?"already achieved":"about "+x.toFixed(1)+"% in the final")}).join("\n");
+  let B="";for(let k=1;k<=3;k++){const need=(T7*(C+k*c7)-Q)/(k*c7);B+="\n- "+k+" semester(s) of "+c7+" credits: "+(need<=0?"already safe":need<=G?"GPA about "+f2(need)+" each":"impossible (needs more than "+G+")")}
+  return "Target "+f2(T)+" (tab 3), other finals as entered:\n"+A+"\n\nTo reach "+f2(T7)+" (tab 7) with future semesters:"+B+"\nYour CGPA now is "+cur.toFixed(3)+". Change targets on tabs 3 and 7."}
+ if(/explain|current|where am i|cgpa|pulling|down/.test(q)){const hi=hist.reduce((a,r,i)=>r[1]>hist[a][1]?i:a,0),dr=hist.map((r,i)=>[i,Math.max(0,r[0])*(cur-r[1])]).sort((a,b)=>b[1]-a[1])[0],up=(Q+G*c7)/(C+c7);
+  return "Your CGPA is "+cur.toFixed(3)+" over "+C+" credits.\nBest semester: "+(hi+1)+" (GPA "+hist[hi][1]+"). "+(dr[1]>0?"Biggest drag: semester "+(dr[0]+1)+" (GPA "+hist[dr[0]][1]+", below your average).":"No semester is below your average.")+"\nA perfect next semester ("+G+" GPA, "+c7+" credits) would lift it to "+up.toFixed(3)+", because each new semester counts less as total credits grow."}
+ return "I can help with: your current CGPA, the marks you need in finals, what a next semester GPA would do (\"what if I get 3.8\"), retakes, and which course to prioritise. Type \"guide\" for a tour of the tabs."}
+const KEY='cgpa_planner_v2',TV='chart2';
+function saveState(){try{const v={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{if(e.id=='chatin')return;v[e.id]=e.type=='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify({v,hist,courses,retakes,scn,tv:TV}))}catch(e){}}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s)return;for(const id in s.v){const e=$(id);if(!e||id=='chatin'||((id=='sc'||id=='lt')&&s.tv!==TV))continue;if(e.type=='checkbox')e.checked=s.v[id];else e.value=s.v[id]}hist=s.hist||hist;courses=s.courses||courses;retakes=s.retakes||retakes;scn=s.scn||scn}catch(e){}}
+function clearSaved(){try{localStorage.removeItem(KEY)}catch(e){}$('o10').innerHTML='<span class="stat good">Saved data cleared. Reload the page to get the defaults back.</span>'}
+function exportCSV(){const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const rows=[["Semesters"],["Semester","Credits","GPA"],...hist.map((r,i)=>[i+1,r[0],r[1]]),[],["Courses"],["Course","Credits","Quiz","Assignment","Midterm","Final","Attendance","Total marks","Grade point"],...courses.map(r=>{const t=total([r[2],r[3],r[4],r[5]],r[6]);return[...r,t.toFixed(2),gp(t).toFixed(2)]}),[],["Current CGPA",(seqs().slice(-1)[0]||0).toFixed(3)]];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(",")).join("\n")],{type:'text/csv'}));a.download='cgpa_planner.csv';a.click();$('o10').innerHTML='<span class="stat good">CSV downloaded.</span>'}
+
+function rh(){$('ht').innerHTML='<tr><th>Semester</th><th>Credits</th><th>Semester GPA</th></tr>'+hist.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><input type="number" value="'+r[0]+'" oninput="hist['+i+'][0]=N(this.value);calc()"></td><td><input type="number" step="0.01" value="'+r[1]+'" oninput="hist['+i+'][1]=N(this.value);calc()"></td></tr>').join('')}
+function rc(){$('ct').innerHTML='<tr><th>Course</th><th>Credits</th><th>Quiz</th><th>Assign.</th><th>Mid</th><th>Final</th><th>Attend.</th></tr>'+courses.map((r,i)=>'<tr>'+r.map((v,j)=>'<td><input '+(j?'type="number"':'class="nm"')+' value="'+esc(v)+'" oninput="courses['+i+']['+j+']='+(j?'N(this.value)':'this.value')+';calc()"></td>').join('')+'</tr>').join('')}
+function addSem(){hist.push([18,3.0]);rh();calc()}
+function addCourse(){courses.push(["Course "+(courses.length+1),3,70,70,70,70,90]);rc();calc()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x==b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('hide',s.id!=b.dataset.t));calc()});
+document.querySelectorAll('input:not(td input),textarea,select').forEach(e=>e.addEventListener('input',calc));
+loadState();rh();rc();rr();rs();calc();$('gtext').innerHTML=TABS.map(t=>'<li><b>'+t[0]+'</b>: '+t[1]+'</li>').join('');$('chatin').removeEventListener('input',calc);gClear();
+</script></main></body></html>
